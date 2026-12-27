@@ -8,7 +8,7 @@ KalQA is a local-first Chrome Extension for manual and semi-automated web QA. It
 
 For QA testers and non-developers: **you do not need Node.js, npm, Git, or a terminal.**
 
-1. Download **`kalqa-v0.1.1.zip`** from the [latest GitHub Release](https://github.com/Its-Kal/kalqa-web-extension/releases/latest).
+1. Download **`kalqa-v0.1.2.zip`** from the [latest GitHub Release](https://github.com/Its-Kal/kalqa-web-extension/releases/latest).
 2. Extract/unzip it. You should get a folder containing `manifest.json`.
 3. Open the extensions page:
    - Chrome: `chrome://extensions`
@@ -23,6 +23,8 @@ For QA testers and non-developers: **you do not need Node.js, npm, Git, or a ter
 Keep the extracted folder in place; the browser loads the extension from that folder. To update later, download the newer ZIP, extract it over a new folder, and load that folder again.
 
 > KalQA is not on the Chrome Web Store yet, so the one-time Developer mode + Load unpacked step is required. After that, using KalQA needs no coding at all.
+>
+> New to QA or KalQA? Read the step-by-step beginner guide in Indonesian: [docs/PANDUAN_PEMULA.md](docs/PANDUAN_PEMULA.md). The extension also opens on a built-in **Panduan** tab.
 
 ## Why I built it
 

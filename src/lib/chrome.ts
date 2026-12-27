@@ -24,11 +24,16 @@ export async function getActiveTab(): Promise<chrome.tabs.Tab> {
 
 export function assertTestableTab(tab: chrome.tabs.Tab): void {
   const url = tab.url ?? '';
-  if (!url || url.startsWith('chrome://') || url.startsWith('chrome-extension://') || url.startsWith('about:')) {
-    throw new Error('KalQA cannot test Chrome internal pages. Open an http:// or https:// website first.');
+  if (!url) {
+    throw new Error(
+      'KalQA belum dapat akses ke tab ini. Klik ikon KalQA di toolbar saat website ini aktif, lalu coba lagi — atau klik Site access dan izinkan aksesnya.',
+    );
+  }
+  if (/^(chrome|brave|edge|about|chrome-extension|brave-extension|edge-extension):/i.test(url)) {
+    throw new Error('KalQA tidak bisa menguji halaman internal browser. Buka website http:// atau https:// dulu.');
   }
   if (url.startsWith('https://chromewebstore.google.com') || url.startsWith('https://chrome.google.com/webstore')) {
-    throw new Error('Chrome blocks extension scripting on the Chrome Web Store. Test another website.');
+    throw new Error('Browser memblokir extension scripting di Chrome Web Store. Uji website lain ya.');
   }
 }
 
@@ -53,7 +58,11 @@ export async function sendToContent<T>(tabId: number, request: ContentRequest): 
 }
 
 export async function requestSiteAccess(tab: chrome.tabs.Tab): Promise<boolean> {
-  if (!tab.url) return false;
+  // When the side panel was opened from another tab (e.g. the extensions page),
+  // the browser hides tab.url until KalQA is invoked on this tab or granted
+  // host access. In that case ask for the optional all-sites permission so the
+  // Site access button still works instead of failing with a misleading error.
+  if (!tab.url) return chrome.permissions.request({ origins: ['<all_urls>'] });
   const url = new URL(tab.url);
   if (!['http:', 'https:'].includes(url.protocol)) return false;
   return chrome.permissions.request({ origins: [`${url.origin}/*`] });

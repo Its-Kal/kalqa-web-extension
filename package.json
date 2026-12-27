@@ -1,0 +1,33 @@
+{
+  "dependencies": {
+    "lucide-react": "^1.96.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "description": "KalQA \u2014 a local-first Chrome extension for web QA: positive/negative form testing, responsive checks, recording, screenshots, and reports.",
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/chrome": "^0.3.10",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "jsdom": "^31.3.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  },
+  "name": "kalqa-web-extension",
+  "private": true,
+  "scripts": {
+    "build": "npm run icons && tsc --noEmit && vite build",
+    "demo": "vite --host 127.0.0.1 --port 5174 demo",
+    "dev": "npm run icons && vite build --watch",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "icons": "node scripts/generate-icons.mjs"
+  },
+  "type": "module",
+  "version": "0.1.0"
+}

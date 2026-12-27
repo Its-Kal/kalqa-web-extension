@@ -14,7 +14,7 @@ Kamu **tidak perlu coding**, Node.js, npm, Git, atau terminal untuk memakai KalQ
 
 ## Install tanpa coding
 
-1. Download `kalqa-v0.1.2.zip` dari [GitHub Release terbaru](https://github.com/Its-Kal/kalqa-web-extension/releases/latest).
+1. Download `kalqa-v0.1.3.zip` dari [GitHub Release terbaru](https://github.com/Its-Kal/kalqa-web-extension/releases/latest).
 2. Extract/unzip file itu sampai ada folder yang langsung berisi `manifest.json`.
 3. Buka halaman ekstensi:
    - Chrome: `chrome://extensions`

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
+  BookOpen,
   Bug,
   Camera,
   CheckCircle2,
@@ -56,7 +57,7 @@ import type {
   TimelineEvent,
 } from '../types';
 
-type UiTab = 'test' | 'responsive' | 'evidence' | 'report';
+type UiTab = 'guide' | 'test' | 'responsive' | 'evidence' | 'report';
 
 interface TabState {
   id?: number;
@@ -117,7 +118,7 @@ const mockScan: ScanResult = {
 
 export default function App() {
   const extension = isExtensionContext();
-  const [uiTab, setUiTab] = useState<UiTab>('test');
+  const [uiTab, setUiTab] = useState<UiTab>('guide');
   const [tab, setTab] = useState<TabState>({ title: extension ? 'No tab scanned yet' : mockScan.page.title, url: extension ? '' : mockScan.page.url });
   const [scan, setScan] = useState<ScanResult | null>(extension ? null : mockScan);
   const [busy, setBusy] = useState('');
@@ -626,11 +627,52 @@ export default function App() {
       {error && <div className="error"><AlertTriangle size={15} /> {error}</div>}
 
       <nav className="tabs" aria-label="KalQA sections">
+        <button className={`tab ${uiTab === 'guide' ? 'active' : ''}`} onClick={() => setUiTab('guide')}><BookOpen size={17} />Panduan</button>
         <button className={`tab ${uiTab === 'test' ? 'active' : ''}`} onClick={() => setUiTab('test')}><FlaskConical size={17} />Test</button>
         <button className={`tab ${uiTab === 'responsive' ? 'active' : ''}`} onClick={() => setUiTab('responsive')}><MonitorSmartphone size={17} />Responsive</button>
         <button className={`tab ${uiTab === 'evidence' ? 'active' : ''}`} onClick={() => setUiTab('evidence')}><Video size={17} />Evidence</button>
         <button className={`tab ${uiTab === 'report' ? 'active' : ''}`} onClick={() => setUiTab('report')}><ClipboardList size={17} />Report</button>
       </nav>
+
+      {uiTab === 'guide' && (
+        <>
+          <section className="card">
+            <h2><BookOpen size={18} /> Mulai di sini — panduan pemula</h2>
+            <p className="guide-note">
+              KalQA adalah asisten QA di samping website yang sedang kamu buka. Tugasnya membantu menguji form, tombol, tampilan HP/desktop,
+              mengambil bukti screenshot/video, lalu membuat laporan bug. Kamu tidak perlu coding.
+            </p>
+            <ol className="guide-steps">
+              <li><div><strong>Buka website yang mau diuji</strong><span>Pastikan tab website itu yang aktif, lalu klik ikon KalQA di toolbar browser.</span></div></li>
+              <li><div><strong>Klik Scan page</strong><span>KalQA membaca halaman: mencari field form, tombol/link, dan masalah cepat seperti gambar rusak atau link kosong.</span></div></li>
+              <li><div><strong>Baca hasil scan</strong><span><b>Fields</b> = kolom isian. <b>Actions</b> = tombol/link yang bisa diklik. <b>Audit issues</b> = dugaan masalah yang perlu dicek.</span></div></li>
+              <li><div><strong>Uji form di tab Test</strong><span><b>Positive</b> mengisi data benar. <b>Negative</b> mengisi data salah untuk melihat validasi. <b>Boundary</b> mengisi batas minimum/maksimum.</span></div></li>
+              <li><div><strong>Klik tombol dengan aman</strong><span>Safe Mode akan minta konfirmasi sebelum submit atau tombol berbahaya seperti hapus, bayar, checkout, transfer, dan logout.</span></div></li>
+              <li><div><strong>Cek hasil dengan Assertion</strong><span>Assertion adalah pemeriksaan otomatis, misalnya pesan validasi muncul, teks tertentu ada, atau URL berubah.</span></div></li>
+              <li><div><strong>Cek tampilan di tab Responsive</strong><span>Pilih ukuran HP/tablet/desktop, lalu Run. KalQA mengecek apakah tampilan melebar keluar layar dan mengambil screenshot tiap ukuran.</span></div></li>
+              <li><div><strong>Simpan bukti di tab Evidence</strong><span>Ambil screenshot atau rekam tab sebagai video WebM. Saat menemukan bug, tekan Bug marker agar waktunya tercatat.</span></div></li>
+              <li><div><strong>Buat laporan di tab Report</strong><span>Export HTML untuk dibagikan, Markdown untuk GitHub Issue, JSON untuk data lengkap, atau CSV untuk spreadsheet.</span></div></li>
+            </ol>
+            <button className="btn primary full" style={{ marginTop: 14 }} onClick={() => { setUiTab('test'); void scanPage(); }} disabled={Boolean(busy)}>
+              <ScanSearch size={17} /> Mulai: Scan halaman ini
+            </button>
+          </section>
+
+          <section className="card">
+            <h2>Fungsi tiap tab</h2>
+            <div className="guide-grid">
+              <article className="item"><strong>Test</strong><p>Isi form otomatis, klik tombol, pilih elemen, assertion, rekam urutan aksi, dan lihat audit issues.</p></article>
+              <article className="item"><strong>Responsive</strong><p>Simulasi ukuran layar. <b>Failed</b> berarti ada masalah, misalnya konten keluar layar, gambar rusak, atau tombol terlalu kecil.</p></article>
+              <article className="item"><strong>Evidence</strong><p>Bukti pengujian: screenshot, rekaman video tab, dan bug marker.</p></article>
+              <article className="item"><strong>Report</strong><p>Ringkasan test case dan hasil pengujian yang bisa diunduh/dibagikan ke developer atau tim.</p></article>
+            </div>
+            <p className="guide-note" style={{ marginTop: 12 }}>
+              Kalau hasil scan bilang field ada tetapi “tidak terlihat”, field itu mungkin berada di bagian bawah halaman, footer, atau popup/modal.
+              Scroll/buka form-nya dulu, lalu klik Scan page lagi.
+            </p>
+          </section>
+        </>
+      )}
 
       {uiTab === 'test' && (
         <>
@@ -658,7 +700,13 @@ export default function App() {
                   </div>
                   {fieldPreview(field)}
                 </article>
-              )) : <p className="muted small">No visible fields yet. Scan a page with a form.</p>}
+              )) : (
+                <p className="muted small">
+                  {scan && scan.fields.length > 0
+                    ? `${scan.fields.length} field terdeteksi, tetapi belum terlihat di layar saat ini. Field mungkin ada di bagian bawah halaman, footer, atau popup/modal. Scroll/buka form-nya, lalu Scan page lagi.`
+                    : 'Belum ada field yang terlihat. Buka halaman/form yang mau diuji, lalu klik Scan page.'}
+                </p>
+              )}
             </div>
             {fillResults.length > 0 && (
               <div className="list">

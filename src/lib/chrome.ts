@@ -12,6 +12,13 @@ export const RESPONSIVE_PRESETS: ResponsivePreset[] = [
   { name: 'Full HD', width: 1920, height: 1080, mobile: false, deviceScaleFactor: 1 },
 ];
 
+function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  return Promise.race([
+    promise,
+    new Promise<T>((_, reject) => setTimeout(() => reject(new Error(`${label} timed out after ${Math.round(ms / 1000)}s.`)), ms)),
+  ]);
+}
+
 export function isExtensionContext(): boolean {
   return typeof chrome !== 'undefined' && Boolean(chrome.runtime?.id);
 }
@@ -144,11 +151,21 @@ export async function runResponsiveChecks(
         mobile: false,
       });
       await wait(550);
-      const dom = await sendToContent<ResponsiveDomCheck>(tab.id, { type: 'KALQA_RESPONSIVE_CHECK' });
-      const shot = (await chrome.debugger.sendCommand(target, 'Page.captureScreenshot', {
-        format: 'png',
-        captureBeyondViewport: false,
-      })) as { data?: string };
+      const dom = await withTimeout(
+        sendToContent<ResponsiveDomCheck>(tab.id, { type: 'KALQA_RESPONSIVE_CHECK' }),
+        15000,
+        `Responsive DOM check ${preset.name}`,
+      );
+      // Some heavy/animated pages can stall Page.captureScreenshot. Never let a
+      // screenshot hang the whole responsive run: keep the DOM result and move on.
+      const shot = await withTimeout(
+        chrome.debugger.sendCommand(target, 'Page.captureScreenshot', {
+          format: 'png',
+          captureBeyondViewport: false,
+        }) as Promise<{ data?: string }>,
+        12000,
+        `Responsive screenshot ${preset.name}`,
+      ).catch(() => ({ data: undefined }));
 
       const failed = dom.horizontalOverflow || dom.brokenImages > 0;
       results.push({
@@ -163,7 +180,9 @@ export async function runResponsiveChecks(
         screenshot: shot.data ? `data:image/png;base64,${shot.data}` : undefined,
         status: failed ? 'failed' : 'passed',
         notes: dom.horizontalOverflow
-          ? `Horizontal overflow detected. Scroll width ${dom.scrollWidth}px vs viewport ${dom.innerWidth}px.`
+          ? dom.scrollWidth > dom.innerWidth + 1
+            ? `Horizontal overflow detected. Scroll width ${dom.scrollWidth}px vs viewport ${dom.innerWidth}px.`
+            : `Elements extend past the ${dom.innerWidth}px viewport without clipping.`
           : 'No horizontal overflow detected.',
         checkedAt: new Date().toISOString(),
       });

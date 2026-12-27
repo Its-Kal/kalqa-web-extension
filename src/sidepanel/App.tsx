@@ -37,6 +37,7 @@ import {
   sendToContent,
 } from '../lib/chrome';
 import { buildFillInstructions, describeFill, generateCases, maskValue } from '../lib/generators';
+import { buildFlows, groupActions, type AutoFlow } from '../lib/flows';
 import { reportToCsv, reportToHtml, reportToMarkdown, summarize } from '../lib/report';
 import { deleteRecording, downloadBlob, downloadDataUrl, downloadText, getRecording, listRecordings } from '../lib/storage';
 import type {
@@ -154,6 +155,8 @@ export default function App() {
   const summary = useMemo(() => summarize(testCases), [testCases]);
   const visibleFields = useMemo(() => scan?.fields.filter((field) => field.visible) ?? [], [scan]);
   const visibleActions = useMemo(() => scan?.actions.filter((action) => action.visible) ?? [], [scan]);
+  const actionGroups = useMemo(() => (scan ? groupActions(scan.actions) : []), [scan]);
+  const autoFlows = useMemo(() => (scan ? buildFlows(scan) : []), [scan]);
 
   const addTimeline = useCallback(
     (type: TimelineEvent['type'], title: string, detail: string, status?: TestStatus) => {
@@ -351,6 +354,67 @@ export default function App() {
       await wait(650);
       setNotice(`Clicked: ${label}. Scan again if the page changed.`);
       addTimeline('click', 'Element clicked', `${label} (${selector})`, 'passed');
+    });
+  }
+
+  async function runFlow(flow: AutoFlow): Promise<void> {
+    const stepList = flow.steps.map((step, index) => `${index + 1}. ${step.label}${step.dangerous ? ' (dilewati: eksternal/berbahaya)' : ''}`).join('\n');
+    if (safeMode && !window.confirm(`Jalankan ${flow.title}?\n\n${stepList}\n\nKalQA tidak submit form dan melewati link eksternal/berbahaya.`)) return;
+    await runTask(`Menjalankan ${flow.title}…`, async () => {
+      const active = await activeTabOrThrow();
+      const results: string[] = [];
+      let failures = 0;
+      let skipped = 0;
+      const freshScan = async () => {
+        const result = await sendToContent<ScanResult>(active.id!, { type: 'KALQA_SCAN' });
+        setScan(result);
+        setTab({ id: active.id, windowId: active.windowId, title: result.page.title, url: result.page.url });
+        return result;
+      };
+      for (const step of flow.steps) {
+        if (step.dangerous) { skipped += 1; results.push(`SKIP ${step.label} — eksternal/berbahaya`); continue; }
+        try {
+          setNotice(`${flow.title}: ${step.label}…`);
+          if (step.kind === 'scan') {
+            const result = await freshScan();
+            results.push(`OK ${step.label} — ${result.fields.filter((f) => f.visible).length} field terlihat`);
+          } else if (step.kind === 'fill-negative' || step.kind === 'fill-positive') {
+            const current = await freshScan();
+            const mode = step.kind === 'fill-negative' ? 'negative' : 'positive';
+            const instructions = buildFillInstructions(current.fields, mode);
+            if (!instructions.length) throw new Error('tidak ada field terlihat');
+            const filled = await sendToContent<FillResultItem[]>(active.id!, { type: 'KALQA_FILL', instructions });
+            const ok = filled.filter((item) => item.ok).length;
+            if (ok !== filled.length) failures += 1;
+            results.push(`${ok === filled.length ? 'OK' : 'FAIL'} ${step.label} — ${ok}/${filled.length} field`);
+          } else {
+            const current = await freshScan();
+            const action = current.actions.find((item) => item.visible && (item.selector === step.selector || item.label === step.label));
+            if (!action) throw new Error('elemen tidak ditemukan setelah scan ulang');
+            await sendToContent(active.id!, { type: 'KALQA_CLICK', selector: action.selector });
+            await wait(1100);
+            const after = await freshScan();
+            results.push(`OK Klik ${step.label} — sekarang: ${after.page.title} (${after.page.url})`);
+          }
+        } catch (caught) {
+          failures += 1;
+          results.push(`FAIL ${step.label} — ${caught instanceof Error ? caught.message : 'gagal'}`);
+        }
+      }
+      const status = failures ? 'failed' : 'passed';
+      addTestCase({
+        title: flow.title,
+        type: 'Regression',
+        status,
+        severity: failures ? 'high' : 'low',
+        preconditions: `Open ${scan?.page.url || tab.url} and scan the page with KalQA.`,
+        steps: flow.steps.map((step) => step.label),
+        testData: flow.steps.map((step) => step.href || step.selector || step.kind).join('\n'),
+        expected: 'Semua langkah flow berjalan tanpa error; link eksternal/berbahaya dilewati.',
+        actual: results.join(' | '),
+      });
+      addTimeline('click', flow.title, results.join(' · '), status);
+      setNotice(`${flow.title} selesai: ${results.filter((r) => r.startsWith('OK')).length} OK, ${failures} gagal, ${skipped} dilewati. Hasil masuk tab Report.`);
     });
   }
 
@@ -647,7 +711,7 @@ export default function App() {
               <li><div><strong>Klik Scan page</strong><span>KalQA membaca halaman: mencari field form, tombol/link, dan masalah cepat seperti gambar rusak atau link kosong.</span></div></li>
               <li><div><strong>Baca hasil scan</strong><span><b>Fields</b> = kolom isian. <b>Actions</b> = tombol/link yang bisa diklik. <b>Audit issues</b> = dugaan masalah yang perlu dicek.</span></div></li>
               <li><div><strong>Uji form di tab Test</strong><span><b>Positive</b> mengisi data benar. <b>Negative</b> mengisi data salah untuk melihat validasi. <b>Boundary</b> mengisi batas minimum/maksimum.</span></div></li>
-              <li><div><strong>Klik tombol dengan aman</strong><span>Safe Mode akan minta konfirmasi sebelum submit atau tombol berbahaya seperti hapus, bayar, checkout, transfer, dan logout.</span></div></li>
+              <li><div><strong>Jalankan Flow test otomatis</strong><span>Di tab Test, KalQA mengelompokkan tombol/link dan membuat flow seperti Navigasi, CTA, Carousel, Form/Modal, dan Footer. Satu klik Run menjalankan langkahnya berurutan dan hasilnya masuk Report. Klik manual tetap ada per kelompok.</span></div></li>
               <li><div><strong>Cek hasil dengan Assertion</strong><span>Assertion adalah pemeriksaan otomatis, misalnya pesan validasi muncul, teks tertentu ada, atau URL berubah.</span></div></li>
               <li><div><strong>Cek tampilan di tab Responsive</strong><span>Pilih ukuran HP/tablet/desktop, lalu Run. KalQA mengecek apakah tampilan melebar keluar layar dan mengambil screenshot tiap ukuran.</span></div></li>
               <li><div><strong>Simpan bukti di tab Evidence</strong><span>Ambil screenshot atau rekam tab sebagai video WebM. Saat menemukan bug, tekan Bug marker agar waktunya tercatat.</span></div></li>
@@ -719,8 +783,27 @@ export default function App() {
             )}
           </section>
 
+
           <section className="card">
-            <h2><MousePointerClick size={18} /> Click actions & element picker</h2>
+            <h2><Play size={18} /> Flow test otomatis</h2>
+            <p className="small muted">KalQA mengelompokkan tombol/link dan membuat test case flow. Satu klik Run menjalankan langkahnya berurutan, scan ulang tiap langkah, dan hasilnya masuk tab Report. Link eksternal/WhatsApp dan aksi berbahaya dilewati.</p>
+            <div className="list">
+              {autoFlows.map((flow) => (
+                <article className="item" key={flow.id}>
+                  <div className="item-title">{flow.title}</div>
+                  <p className="small muted" style={{ margin: '4px 0' }}>{flow.description}</p>
+                  <p className="small" style={{ margin: '4px 0' }}>{flow.steps.map((step) => step.label).join(' → ')}</p>
+                  <button className="btn primary full" style={{ marginTop: 9 }} disabled={Boolean(busy)} onClick={() => runFlow(flow)}>
+                    <Play size={15} /> Run flow ({flow.steps.length} langkah)
+                  </button>
+                </article>
+              ))}
+              {!autoFlows.length && <p className="muted small">Scan halaman dulu — flow otomatis dibuat dari tombol/link yang ditemukan.</p>}
+            </div>
+          </section>
+          <section className="card">
+            <h2><MousePointerClick size={18} /> Click actions per kelompok</h2>
+            <p className="small muted">{visibleActions.length} tombol/link terlihat, dikelompokkan biar tidak jadi daftar panjang. Buka kelompok untuk klik manual satu per satu.</p>
             <div className="grid2">
               <button className="btn cyan" onClick={pickElement} disabled={Boolean(busy)}><Crosshair size={16} /> Pick element</button>
               <button className="btn" onClick={() => selected && clickSelector(selected.selector, selected.label)} disabled={!selected || Boolean(busy)}><Play size={16} /> Click selected</button>
@@ -733,21 +816,30 @@ export default function App() {
               </div>
             )}
             <div className="list">
-              {visibleActions.slice(0, 30).map((action: ActionInfo) => (
-                <article className="item" key={action.id}>
-                  <div className="item-head">
-                    <div>
-                      <div className="item-title">{action.label}</div>
-                      <div className="selector">{action.selector}</div>
-                    </div>
-                    {action.dangerous && <span className="badge high">Danger</span>}
+              {actionGroups.map((group) => (
+                <details className="item" key={group.id}>
+                  <summary style={{ cursor: 'pointer', fontWeight: 850 }}>{group.title} ({group.actions.length})</summary>
+                  <p className="small muted" style={{ margin: '6px 0' }}>{group.description}</p>
+                  <div className="list">
+                    {group.actions.slice(0, 20).map((action: ActionInfo) => (
+                      <article className="item" key={action.id}>
+                        <div className="item-head">
+                          <div>
+                            <div className="item-title">{action.label}</div>
+                            <div className="selector">{action.selector}</div>
+                          </div>
+                          {action.dangerous && <span className="badge high">Danger</span>}
+                        </div>
+                        <button className="btn full" style={{ marginTop: 9 }} disabled={action.disabled || Boolean(busy)} onClick={() => clickSelector(action.selector, action.label, action.dangerous, action.type)}>
+                          <MousePointerClick size={15} /> Click
+                        </button>
+                      </article>
+                    ))}
+                    {group.actions.length > 20 && <p className="muted small">+{group.actions.length - 20} lainnya di kelompok ini.</p>}
                   </div>
-                  <button className="btn full" style={{ marginTop: 9 }} disabled={action.disabled || Boolean(busy)} onClick={() => clickSelector(action.selector, action.label, action.dangerous, action.type)}>
-                    <MousePointerClick size={15} /> Click
-                  </button>
-                </article>
+                </details>
               ))}
-              {!visibleActions.length && <p className="muted small">No visible buttons or links found yet.</p>}
+              {!visibleActions.length && <p className="muted small">Belum ada tombol/link terlihat. Scan halaman dulu.</p>}
             </div>
           </section>
 

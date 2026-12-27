@@ -229,7 +229,10 @@ import type {
       if (!img.hasAttribute('alt')) {
         push({ severity: 'medium', category: 'image', title: 'Image without alt text', detail: img.currentSrc || img.src || 'Image has no alt attribute.', selector: selectorFor(img) });
       }
-      if (img.complete && img.naturalWidth === 0 && img.src) {
+      // Placeholder <img> in hidden modals often has src="" (which resolves to
+      // the page URL) until JS fills it. That is not a broken image yet.
+      const declaredSrc = img.getAttribute('src')?.trim() || img.getAttribute('srcset')?.trim();
+      if (declaredSrc && img.complete && img.naturalWidth === 0) {
         push({ severity: 'high', category: 'image', title: 'Broken image', detail: img.currentSrc || img.src, selector: selectorFor(img) });
       }
     });
@@ -433,6 +436,19 @@ import type {
     return { kind: request.kind, expected, actual, passed, message, checkedAt: new Date().toISOString() };
   }
 
+  function isClippedByAncestor(element: Element): boolean {
+    // Marquee tracks, carousels, and decorative blobs intentionally extend past
+    // the viewport inside an overflow-hidden/clip/auto ancestor. They do not
+    // cause page-level horizontal scrolling, so they are not overflow bugs.
+    let parent = element.parentElement;
+    while (parent && parent !== document.body) {
+      const overflowX = getComputedStyle(parent).overflowX;
+      if (['hidden', 'clip', 'auto', 'scroll'].includes(overflowX)) return true;
+      parent = parent.parentElement;
+    }
+    return false;
+  }
+
   function responsiveCheck() {
     const viewportWidth = window.innerWidth;
     const scrollWidth = Math.max(document.documentElement.scrollWidth, document.body?.scrollWidth ?? 0);
@@ -440,12 +456,14 @@ import type {
     document.querySelectorAll('body *').forEach((element) => {
       if (overflowing.length >= 12 || !isVisible(element)) return;
       const rect = element.getBoundingClientRect();
-      if (rect.right > viewportWidth + 1 || rect.left < -1) {
+      if ((rect.right > viewportWidth + 1 || rect.left < -1) && !isClippedByAncestor(element)) {
         overflowing.push(`${selectorFor(element)} (${Math.round(rect.left)}–${Math.round(rect.right)}px)`);
       }
     });
 
-    const brokenImages = Array.from(document.images).filter((img) => img.complete && img.naturalWidth === 0 && img.src).length;
+    const brokenImages = Array.from(document.images).filter(
+      (img) => (img.getAttribute('src')?.trim() || img.getAttribute('srcset')?.trim()) && img.complete && img.naturalWidth === 0,
+    ).length;
     const smallTouchTargets = Array.from(
       document.querySelectorAll('button, a[href], input, select, textarea, [role="button"]'),
     ).filter((element) => {

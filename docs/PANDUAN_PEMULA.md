@@ -14,7 +14,7 @@ Kamu **tidak perlu coding**, Node.js, npm, Git, atau terminal untuk memakai KalQ
 
 ## Install tanpa coding
 
-1. Download `kalqa-v0.1.3.zip` dari [GitHub Release terbaru](https://github.com/Its-Kal/kalqa-web-extension/releases/latest).
+1. Download `kalqa-v0.1.4.zip` dari [GitHub Release terbaru](https://github.com/Its-Kal/kalqa-web-extension/releases/latest).
 2. Extract/unzip file itu sampai ada folder yang langsung berisi `manifest.json`.
 3. Buka halaman ekstensi:
    - Chrome: `chrome://extensions`
@@ -77,7 +77,21 @@ Di bagian **Click actions & element picker**, kamu bisa:
 
 **Safe Mode** adalah pengaman. Sebelum submit atau tombol berbahaya seperti hapus, bayar, checkout, transfer, dan logout, KalQA akan meminta konfirmasi dulu. Biarkan Safe Mode menyala, terutama di website produksi.
 
-### 5. Periksa hasil dengan Assertion
+### 5. Jalankan Flow test otomatis
+
+Daftar tombol/link bisa sangat banyak. KalQA mengelompokkannya menjadi Navigasi header, Konten & CTA, Kartu berulang, Carousel, Form & modal, dan Footer.
+
+Di bagian **Flow test otomatis**, KalQA juga membuat test case flow dari hasil scan, misalnya:
+
+- **Flow Navigasi Header**: klik menu utama satu per satu.
+- **Flow CTA & Konten**: klik tombol ajakan utama; link eksternal/WhatsApp dilewati.
+- **Flow Carousel**: Next, Next, Previous.
+- **Flow Form / Modal**: buka form, scan, isi Negative, lalu Positive tanpa submit.
+- **Flow Footer**: klik link footer; placeholder/eksternal dilewati.
+
+Klik **Run flow** sekali, KalQA menjalankan langkahnya berurutan, scan ulang tiap langkah, lalu menyimpan hasilnya sebagai test case di tab Report.
+
+### 6. Periksa hasil dengan Assertion
 
 **Assertion** adalah pemeriksaan otomatis: kamu menentukan hasil yang diharapkan, KalQA mengecek apakah hasil itu benar-benar terjadi.
 
@@ -91,7 +105,7 @@ Contoh assertion:
 
 Hasil assertion masuk ke laporan sebagai test case Passed/Failed beserta expected vs actual.
 
-### 6. Rekam urutan aksi untuk regression
+### 7. Rekam urutan aksi untuk regression
 
 **Record actions** merekam klik dan ketikanmu di halaman. **Replay** memutar ulang urutan yang sama.
 
@@ -99,7 +113,7 @@ Fungsinya untuk regression testing: setelah bug diperbaiki developer, kamu bisa 
 
 Password disamarkan dalam rekaman aksi dan tidak diputar ulang sebagai kredensial asli.
 
-### 7. Cek tampilan HP/desktop di tab Responsive
+### 8. Cek tampilan HP/desktop di tab Responsive
 
 Tab **Responsive** mensimulasikan ukuran layar, misalnya:
 
@@ -119,7 +133,7 @@ Pilih ukuran yang mau dicek, lalu klik **Run responsive checks**. KalQA akan:
 
 Hasil **Failed** berarti ada masalah pada ukuran itu. Buka detailnya untuk melihat penyebab dan screenshot-nya. Contoh: `0 passed, 4 failed` berarti 4 ukuran layar yang dipilih semuanya punya masalah yang perlu diperiksa.
 
-### 8. Simpan bukti di tab Evidence
+### 9. Simpan bukti di tab Evidence
 
 Tab **Evidence** adalah tempat bukti pengujian:
 
@@ -138,7 +152,7 @@ Alur yang disarankan saat menemukan bug:
 
 Recording hanya merekam tab aktif setelah kamu menekan Record, dan videonya tersimpan lokal di browser sampai kamu download.
 
-### 9. Buat laporan di tab Report
+### 10. Buat laporan di tab Report
 
 Setelah pengujian selesai, buka tab **Report** dan export:
 

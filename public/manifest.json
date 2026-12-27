@@ -1,0 +1,41 @@
+{
+  "action": {
+    "default_icon": {
+      "128": "icons/icon128.png",
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png"
+    },
+    "default_title": "Open KalQA"
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "description": "Local-first web QA: positive/negative form tests, responsive checks, screenshots, tab recording, and exportable reports.",
+  "icons": {
+    "128": "icons/icon128.png",
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png"
+  },
+  "manifest_version": 3,
+  "minimum_chrome_version": "116",
+  "name": "KalQA \u2014 Web QA Assistant",
+  "optional_host_permissions": [
+    "<all_urls>"
+  ],
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "sidePanel",
+    "storage",
+    "tabCapture",
+    "offscreen",
+    "debugger"
+  ],
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "version": "0.1.0"
+}

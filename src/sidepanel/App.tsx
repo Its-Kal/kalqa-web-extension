@@ -275,7 +275,14 @@ export default function App() {
 
   async function activeTabOrThrow(): Promise<chrome.tabs.Tab> {
     if (!extension) throw new Error('Preview mode cannot access a browser tab. Load the extension in Chrome first.');
-    const active = await getActiveTab();
+    let active = await getActiveTab();
+    if (!active.url) {
+      // The panel was probably opened from the extensions page or another tab,
+      // so the browser has not granted KalQA access to this tab yet. Ask for
+      // site access (this runs from a button click) and check the tab again.
+      const granted = await requestSiteAccess(active).catch(() => false);
+      if (granted) active = await getActiveTab();
+    }
     assertTestableTab(active);
     setTab({ id: active.id, windowId: active.windowId, title: active.title || 'Untitled tab', url: active.url || '' });
     return active;
@@ -294,9 +301,10 @@ export default function App() {
 
   async function grantAccess(): Promise<void> {
     await runTask('Requesting site access…', async () => {
-      const active = await activeTabOrThrow();
+      if (!extension) throw new Error('Preview mode cannot access a browser tab. Load the extension in Chrome first.');
+      const active = await getActiveTab();
       const granted = await requestSiteAccess(active);
-      setNotice(granted ? 'Site access granted for this origin. You can scan again.' : 'Site access was not granted.');
+      setNotice(granted ? 'Site access granted. You can scan this page now.' : 'Site access was not granted.');
     });
   }
 

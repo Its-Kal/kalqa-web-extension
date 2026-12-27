@@ -684,9 +684,9 @@ export default function App() {
               Safe Mode — confirm submit and dangerous clicks
             </label>
             <div className="grid3">
-              <button className="btn primary" disabled={!scan || Boolean(busy)} onClick={() => fillForm('positive')}><CheckCircle2 size={16} /> Positive</button>
-              <button className="btn danger" disabled={!scan || Boolean(busy)} onClick={() => fillForm('negative')}><XCircle size={16} /> Negative</button>
-              <button className="btn cyan" disabled={!scan || Boolean(busy)} onClick={() => fillForm('boundary')}><Gauge size={16} /> Boundary</button>
+              <button className="btn primary" disabled={!visibleFields.length || Boolean(busy)} onClick={() => fillForm('positive')}><CheckCircle2 size={16} /> Positive</button>
+              <button className="btn danger" disabled={!visibleFields.length || Boolean(busy)} onClick={() => fillForm('negative')}><XCircle size={16} /> Negative</button>
+              <button className="btn cyan" disabled={!visibleFields.length || Boolean(busy)} onClick={() => fillForm('boundary')}><Gauge size={16} /> Boundary</button>
             </div>
             <div className="list">
               {visibleFields.length ? visibleFields.map((field) => (

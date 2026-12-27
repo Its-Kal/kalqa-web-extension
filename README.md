@@ -4,6 +4,26 @@ KalQA is a local-first Chrome Extension for manual and semi-automated web QA. It
 
 ![KalQA preview](docs/assets/kalqa-preview.svg)
 
+## Download & install — no coding needed
+
+For QA testers and non-developers: **you do not need Node.js, npm, Git, or a terminal.**
+
+1. Download **`kalqa-v0.1.0.zip`** from the [latest GitHub Release](https://github.com/Its-Kal/kalqa-web-extension/releases/latest).
+2. Extract/unzip it. You should get a folder containing `manifest.json`.
+3. Open the extensions page:
+   - Chrome: `chrome://extensions`
+   - Brave: `brave://extensions`
+   - Edge: `edge://extensions`
+4. Turn on **Developer mode** (top-right).
+5. Click **Load unpacked** — in Indonesian Brave: **Muat yang belum dibuka**.
+6. Select the extracted KalQA folder (the folder that directly contains `manifest.json`).
+7. Pin the KalQA icon from the browser toolbar puzzle/extensions menu.
+8. Open any website, click the KalQA icon, then click **Scan page**.
+
+Keep the extracted folder in place; the browser loads the extension from that folder. To update later, download the newer ZIP, extract it over a new folder, and load that folder again.
+
+> KalQA is not on the Chrome Web Store yet, so the one-time Developer mode + Load unpacked step is required. After that, using KalQA needs no coding at all.
+
 ## Why I built it
 
 QA work often repeats the same loop: fill a form with valid data, try invalid data, resize the browser, take evidence, then write a report. KalQA puts that loop into one Chrome side panel so a tester can stay on the page being tested.
@@ -97,20 +117,22 @@ Open `http://127.0.0.1:5174/`, then open KalQA on that tab and try:
 6. Record the tab and add a bug marker
 7. Export the HTML or Markdown report
 
-## Install the extension locally
+## Build from source (developers)
 
 ```bash
 npm install
 npm run build
 ```
 
-Then in Chrome:
+Then load the generated `dist/` folder with **Load unpacked** as above.
 
-1. Open `chrome://extensions`.
-2. Enable **Developer mode**.
-3. Click **Load unpacked**.
-4. Select the generated `dist/` folder.
-5. Open a website and click the KalQA toolbar icon.
+To create the ready-to-install ZIP attached to GitHub Releases:
+
+```bash
+npm run package
+```
+
+That writes `release/kalqa-v<version>.zip` with `manifest.json` at the ZIP root, so end users only extract and load it.
 
 For development rebuilds:
 
@@ -130,6 +152,7 @@ After each rebuild, reload the extension from `chrome://extensions`.
 | `npm test` | Run Vitest unit tests |
 | `npm run typecheck` | Run TypeScript checks |
 | `npm run icons` | Regenerate extension PNG icons |
+| `npm run package` | Build and create the ready-to-install release ZIP |
 
 ## Architecture
 
